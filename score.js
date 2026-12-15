@@ -6,6 +6,7 @@
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports";
 const SPORTS = {
+  nfl: "football/nfl",
   nhl: "hockey/nhl",
   nba: "basketball/nba",
   mlb: "baseball/mlb",
@@ -28,6 +29,11 @@ const RULES = {
   "mlb-hr": { unit: "home runs", stats: [box("batting", "homeRuns")] },
   "mlb-strikeouts": { most: true, unit: "strikeouts", stats: [box("pitching", "strikeouts")] },
   goal: { unit: "goals", soccer: "totalGoals" },
+  "nfl-td": { unit: "touchdowns", stats: [box("rushing", "rushingTouchdowns"), box("receiving", "receivingTouchdowns")] },
+  "nfl-passing": { most: true, unit: "passing yards", stats: [box("passing", "passingYards")] },
+  "nfl-rushing": { most: true, unit: "rushing yards", stats: [box("rushing", "rushingYards")] },
+  "nfl-receiving": { most: true, unit: "receiving yards", stats: [box("receiving", "receivingYards")] },
+  "nfl-catches": { most: true, unit: "catches", stats: [box("receiving", "receptions")] },
   assist: { unit: "assists", soccer: "goalAssists" },
 };
 

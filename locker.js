@@ -1,5 +1,5 @@
 // The locker: the player's name, character, and the gear they've unlocked.
-import { ITEMS, NEEDS, SLOTS, character, unlocked } from "./avatar.js";
+import { ITEMS, NEEDS, RARITY, SLOTS, character, defaultId, unlocked } from "./avatar.js";
 import { join, playerName, rpc, secret } from "./board.js";
 
 export const myLook = () => JSON.parse(localStorage.getItem("ffo-look") || "{}");
@@ -44,11 +44,12 @@ export async function lockerPage({ app, esc, toast, date, picks }) {
           <div class="gear">${ITEMS[slot]
             .map((item) => {
               const open = unlocked(item, stats);
-              const worn = (look[slot] ?? ITEMS[slot][0].id) === item.id;
+              const worn = (look[slot] ?? defaultId(slot, look)) === item.id;
               return `
-                <button class="item${worn ? " item--worn" : ""}" data-item="${item.id}" ${open ? "" : "disabled"}>
+                <button class="item rare${item.rare ?? 0}${worn ? " item--worn" : ""}" data-item="${item.id}" ${open ? "" : "disabled"}>
                   ${character({ ...look, [slot]: item.id }, item.name)}
                   <b>${esc(item.name)}</b>
+                  ${item.need ? `<em>${RARITY[item.rare]}</em>` : ""}
                   <small>${worn ? "Equipped" : open ? "Tap to equip" : `🔒 ${NEEDS[item.need[0]](item.need[1])} (${Math.min(stats?.[item.need[0]] ?? 0, item.need[1])}/${item.need[1]})`}</small>
                 </button>`;
             })

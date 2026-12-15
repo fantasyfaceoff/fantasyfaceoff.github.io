@@ -96,7 +96,7 @@ function card(a, q, i) {
         <div class="stats">${a.stats
           .map((s, k) => `<div class="stat"><b>${esc(s)}</b><span>${esc(q.statLabels[k])}</span></div>`)
           .join("")}</div>
-        <div class="card-time">${locked ? "Game started" : `Tonight ${time(a.start)}`}</div>
+        <div class="card-time">${locked ? "Game started" : `Today ${time(a.start)}`}</div>
         <button class="btn" data-id="${esc(a.id)}" ${locked ? "disabled" : ""}>${picked ? "Picked" : locked ? "Locked" : "Pick"}</button>
       </div>
     </article>`;

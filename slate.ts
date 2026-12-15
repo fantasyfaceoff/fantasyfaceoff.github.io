@@ -2,12 +2,12 @@
 // scoreboards and stats feeds. Each question carries the full list of eligible
 // athletes for that day, ranked best to worst by the stat the question is about.
 
-export const QUESTIONS_PER_DAY = 5;
+export const QUESTIONS_PER_DAY = 7;
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports";
 const STATS = "https://site.web.api.espn.com/apis/common/v3/sports";
 
-export type LeagueKey = "nhl" | "nba" | "mlb" | "mls" | "epl" | "ufc";
+export type LeagueKey = "nhl" | "nba" | "mlb" | "mls" | "epl" | "ufc" | "nfl";
 
 export interface SlateEvent {
   id: string;
@@ -58,6 +58,7 @@ interface LeagueDef {
 }
 
 const LEAGUES: LeagueDef[] = [
+  { key: "nfl", name: "NFL", sport: "football/nfl", headshotPath: "nfl", dayWord: "today" },
   { key: "nhl", name: "NHL", sport: "hockey/nhl", headshotPath: "nhl", dayWord: "tonight" },
   { key: "nba", name: "NBA", sport: "basketball/nba", headshotPath: "nba", dayWord: "tonight" },
   { key: "mlb", name: "MLB", sport: "baseball/mlb", headshotPath: "mlb", dayWord: "today" },
@@ -200,7 +201,9 @@ async function loadByAthlete(day: LeagueDay, category?: string): Promise<StatRow
   for (const a of data.athletes ?? []) {
     const ath = a.athlete;
     if (!ath || !day.teams.has(String(ath.teamId))) continue;
-    if (ath.status?.type && ath.status.type !== "active") continue;
+    const status = ath.status?.type;
+    // Football lists many healthy starters as "day-to-day"
+    if (status && status !== "active" && !(day.def.key === "nfl" && status === "day-to-day")) continue;
     rows.push({
       id: String(ath.id),
       name: ath.displayName,
@@ -452,6 +455,77 @@ const SOCCER: Template[] = [
   },
 ];
 
+// ESPN serves football stats one group at a time, and has no single figure for
+// rushing plus receiving touchdowns, so that one is added up here.
+const withTouchdowns = (r: StatRow): StatRow => ({
+  ...r,
+  get: (cat, stat) => {
+    if (cat !== "nfl") return r.get(cat, stat);
+    const v = (r.get("rushing", "rushingTouchdowns").v ?? 0) + (r.get("receiving", "receivingTouchdowns").v ?? 0);
+    return { v, d: String(v) };
+  },
+});
+
+const spec = (label: string, cat: string, stat: string): StatSpec => ({ label, cat, stat });
+
+const NFL: { rows: "pass" | "rush" | "catch" | "skill"; t: Template }[] = [
+  {
+    rows: "skill",
+    t: {
+      id: "nfl-td",
+      prompt: (d) => `Who will score a touchdown in the NFL ${d.dayWord}?`,
+      hint: "Rushing or receiving. Cross the goal line and you get the point.",
+      filter: played("general", "gamesPlayed"),
+      sort: [spec("TD", "nfl", "tds"), spec("YDS", "rushing", "rushingYards")],
+      stats: [spec("TD", "nfl", "tds"), spec("RUSH", "rushing", "rushingYards"), spec("REC", "receiving", "receivingYards")],
+    },
+  },
+  {
+    rows: "pass",
+    t: {
+      id: "nfl-passing",
+      prompt: (d) => `Which quarterback will throw for the most yards ${d.dayWord}?`,
+      hint: "Most passing yards across every game.",
+      filter: played("general", "gamesPlayed"),
+      sort: [spec("YDS", "passing", "passingYards")],
+      stats: [spec("YDS", "passing", "passingYards"), spec("TD", "passing", "passingTouchdowns"), spec("INT", "passing", "interceptions")],
+    },
+  },
+  {
+    rows: "rush",
+    t: {
+      id: "nfl-rushing",
+      prompt: (d) => `Who will rush for the most yards in the NFL ${d.dayWord}?`,
+      hint: "Most rushing yards across every game.",
+      filter: played("general", "gamesPlayed"),
+      sort: [spec("YDS", "rushing", "rushingYards")],
+      stats: [spec("YDS", "rushing", "rushingYards"), spec("ATT", "rushing", "rushingAttempts"), spec("TD", "rushing", "rushingTouchdowns")],
+    },
+  },
+  {
+    rows: "catch",
+    t: {
+      id: "nfl-receiving",
+      prompt: (d) => `Who will have the most receiving yards in the NFL ${d.dayWord}?`,
+      hint: "Most receiving yards across every game.",
+      filter: played("general", "gamesPlayed"),
+      sort: [spec("YDS", "receiving", "receivingYards")],
+      stats: [spec("YDS", "receiving", "receivingYards"), spec("REC", "receiving", "receptions"), spec("TD", "receiving", "receivingTouchdowns")],
+    },
+  },
+  {
+    rows: "catch",
+    t: {
+      id: "nfl-catches",
+      prompt: (d) => `Who will make the most catches in the NFL ${d.dayWord}?`,
+      hint: "Most receptions across every game.",
+      filter: played("general", "gamesPlayed"),
+      sort: [spec("REC", "receiving", "receptions"), spec("YDS", "receiving", "receivingYards")],
+      stats: [spec("REC", "receiving", "receptions"), spec("TGT", "receiving", "receivingTargets"), spec("YDS", "receiving", "receivingYards")],
+    },
+  },
+];
+
 function buildFromRows(day: LeagueDay, rows: StatRow[], t: Template): Omit<SlateQuestion, "index"> | null {
   const ranked = rankRows(rows.filter(t.filter), t);
   if (ranked.length < 2) return null;
@@ -570,6 +644,16 @@ async function leagueCandidates(day: LeagueDay, gameDate: string): Promise<Omit<
   const key = day.def.key;
   const rand = seeded(`${gameDate}:${key}`);
   if (key === "ufc") return ufcQuestions(day);
+  if (key === "nfl") {
+    const [pass, rush, caught] = await Promise.all(
+      ["offense:passing", "offense:rushing", "offense:receiving"].map((c) => loadByAthlete(day, c)),
+    );
+    const skill = [...new Map([...caught, ...rush].map((r) => [r.id, withTouchdowns(r)])).values()];
+    const lists = { pass, rush, catch: caught, skill };
+    return [NFL[0], ...shuffle(NFL.slice(1), rand)]
+      .map(({ rows, t }) => buildFromRows(day, lists[rows], t))
+      .filter((q): q is Omit<SlateQuestion, "index"> => !!q);
+  }
 
   let pairs: { rows: StatRow[]; t: Template }[] = [];
   if (key === "nhl" || key === "nba") {
