@@ -1,9 +1,11 @@
+import { character } from "./avatar.js";
+
 // Global leaderboard, stored in Supabase. The key below is the public one: it can
 // only call the three functions in supabase.sql, never read or edit the tables.
 const URL_BASE = "https://jzdxiydawuzbjztufyly.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_EsYqi7P8_FAaRuCAbshXPw_9S1O4Y_X";
 
-async function rpc(fn, body) {
+export async function rpc(fn, body) {
   const res = await fetch(URL_BASE + fn, {
     method: "POST",
     headers: { apikey: KEY, "Content-Type": "application/json" },
@@ -18,7 +20,7 @@ async function rpc(fn, body) {
 export const playerName = () => localStorage.getItem("ffo-name");
 
 // The secret is what proves this browser owns its name.
-function secret() {
+export function secret() {
   let id = localStorage.getItem("ffo-secret");
   if (!id) {
     id = crypto.randomUUID();
@@ -32,7 +34,7 @@ export async function sendPick(date, index, athleteId) {
   await rpc("save_pick", { p_secret: secret(), p_date: date, p_index: index, p_athlete: athleteId });
 }
 
-async function join(name, date, picks) {
+export async function join(name, date, picks) {
   localStorage.setItem("ffo-name", await rpc("register", { p_secret: secret(), p_name: name }));
   // Send picks made before joining. Ones whose game has started are refused.
   const open = Object.entries(picks).filter(([, a]) => Date.parse(a.start) > Date.now());
@@ -69,7 +71,7 @@ export function leaderboardPage({ app, esc, toast, date, picks }) {
         ? `<table><thead><tr><th>#</th><th>Player</th><th>Correct</th><th>Best streak</th><th>Streak now</th></tr></thead><tbody>${rows
             .map(
               (r, i) =>
-                `<tr class="${r.name === playerName() ? "me" : ""}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.correct}</td><td>${r.best_streak}</td><td>${r.current_streak}</td></tr>`,
+                `<tr class="${r.name === playerName() ? "me" : ""}"><td>${i + 1}</td><td class="who">${character(r.avatar ?? {}, "")}<span>${esc(r.name)}</span></td><td>${r.correct}</td><td>${r.best_streak}</td><td>${r.current_streak}</td></tr>`,
             )
             .join("")}</tbody></table>`
         : `<div class="note">No one is on the board yet. Join and make a pick.</div>`;

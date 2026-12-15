@@ -1,5 +1,6 @@
 import { scorePick } from "./score.js";
 import { leaderboardPage, sendPick } from "./board.js";
+import { lockerPage } from "./locker.js";
 
 const app = document.getElementById("app");
 const toastEl = document.getElementById("toast");
@@ -74,7 +75,11 @@ function home() {
       <h1>Make your<br>daily picks</h1>
       <p>${n} questions. Real games happening today. ${made} of ${n} picked.</p>
       <a class="btn btn--big" href="${open === null ? "#/summary" : `#/q/${open}`}">Daily Picks</a>
-      <p><br><a class="btn btn--ghost" href="#/summary">My results</a></p>
+      <div class="menu">
+        <a class="btn btn--ghost" href="#/summary">My results</a>
+        <a class="btn btn--ghost" href="#/leaderboard">Leaderboard</a>
+        <a class="btn btn--ghost" href="#/locker">Locker</a>
+      </div>
     </section>`;
 }
 
@@ -223,6 +228,7 @@ async function route() {
     const match = location.hash.match(/^#\/q\/(\d+)$/);
     if (match) await question(Number(match[1]));
     else if (location.hash === "#/summary") summary();
+    else if (location.hash === "#/locker") await lockerPage({ app, esc, toast, date: slate.gameDate, picks });
     else if (location.hash === "#/leaderboard") leaderboardPage({ app, esc, toast, date: slate.gameDate, picks });
     else home();
   } catch (error) {

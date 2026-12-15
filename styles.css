@@ -96,3 +96,21 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; outline: none
 .board th, .board td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: center; }
 .board th { color: var(--muted); font-size: 14px; }
 .board tr.me td { color: var(--gold); font-weight: 700; }
+
+.menu { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 30px; }
+.menu .btn { min-width: 220px; }
+.locker { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 760px) { .locker { grid-template-columns: 1fr; } }
+.player { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; text-align: center; }
+.player > .avatar { width: 100%; max-width: 240px; }
+.player-name { font: 800 30px "Big Shoulders Display", Impact, sans-serif; text-transform: uppercase; color: var(--gold); }
+.mystats { color: var(--muted); margin: 0; }
+.gear { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; color: var(--text); font: inherit; cursor: pointer; }
+.item .avatar { width: 90px; }
+.item small { color: var(--muted); }
+.item:disabled { cursor: not-allowed; }
+.item:disabled .avatar { filter: grayscale(1); opacity: .4; }
+.item--worn { border-color: #4ade80; }
+.board td.who { display: flex; align-items: center; gap: 10px; text-align: left; }
+.who .avatar { width: 40px; flex: 0 0 auto; }
