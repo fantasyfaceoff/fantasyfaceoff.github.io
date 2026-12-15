@@ -87,3 +87,12 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; outline: none
 .result small { display: block; color: var(--muted); }
 .result--won b { color: #4ade80; }
 .result--lost b { color: #f87171; }
+
+.topnav { display: flex; gap: 18px; align-items: center; }
+.topnav a { color: var(--gold); font-weight: 700; text-decoration: none; text-transform: uppercase; }
+.join { margin-bottom: 0; }
+.board { max-width: 720px; margin: 0 auto; }
+.board table { width: 100%; border-collapse: collapse; background: var(--panel); }
+.board th, .board td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: center; }
+.board th { color: var(--muted); font-size: 14px; }
+.board tr.me td { color: var(--gold); font-weight: 700; }

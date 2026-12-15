@@ -31,7 +31,7 @@ const slate = (await alreadyPublished()) ?? (await buildSlate(gameDate));
 if (!slate.questions.length) throw new Error(`No questions built for ${gameDate}`);
 
 await mkdir("_site/data", { recursive: true });
-for (const file of ["index.html", "app.js", "score.js", "styles.css"]) await cp(file, `_site/${file}`);
+for (const file of ["index.html", "app.js", "score.js", "board.js", "styles.css"]) await cp(file, `_site/${file}`);
 
 const questions = slate.questions.map(({ athletes, ...q }) => ({ ...q, count: athletes.length }));
 await writeFile("_site/data/slate.json", JSON.stringify({ gameDate, events: slate.events, questions }));

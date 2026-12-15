@@ -1,4 +1,5 @@
 import { scorePick } from "./score.js";
+import { leaderboardPage, sendPick } from "./board.js";
 
 const app = document.getElementById("app");
 const toastEl = document.getElementById("toast");
@@ -137,6 +138,7 @@ async function question(i) {
     picks[i] = athlete;
     saveDay();
     toast(`Picked ${athlete.name}`);
+    sendPick(slate.gameDate, i, athlete.id).catch((error) => toast(`Leaderboard: ${error.message}`));
     const next = nextOpen(i + 1);
     location.hash = next === null ? "#/summary" : `#/q/${next}`;
   });
@@ -221,6 +223,7 @@ async function route() {
     const match = location.hash.match(/^#\/q\/(\d+)$/);
     if (match) await question(Number(match[1]));
     else if (location.hash === "#/summary") summary();
+    else if (location.hash === "#/leaderboard") leaderboardPage({ app, esc, toast, date: slate.gameDate, picks });
     else home();
   } catch (error) {
     app.innerHTML = `<div class="note">${esc(error.message)}<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`;
