@@ -1,0 +1,167 @@
+const app = document.getElementById("app");
+const toastEl = document.getElementById("toast");
+
+let slate = null;
+let picks = {}; // questionIndex -> athlete
+const questionCache = {};
+
+// Picks are kept in this browser only, one entry per game day.
+const picksKey = () => `ffo-picks-${slate.gameDate}`;
+
+const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const started = (a) => Date.parse(a.start) <= Date.now();
+
+// The data files are rewritten once a day, so always check for a newer copy.
+async function getData(url) {
+  const res = await fetch(url, { cache: "no-cache" });
+  if (!res.ok) throw new Error("Couldn't load today's picks. Try again in a moment.");
+  return res.json();
+}
+
+let toastTimer;
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
+}
+
+async function load() {
+  slate = await getData("data/slate.json");
+  picks = JSON.parse(localStorage.getItem(picksKey()) || "{}");
+  document.getElementById("topbar-date").textContent = new Date(`${slate.gameDate}T12:00`).toLocaleDateString([], {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+// First question without a pick, searching forward from `from`; null when all are picked.
+function nextOpen(from = 0) {
+  const n = slate.questions.length;
+  for (let i = 0; i < n; i++) {
+    const q = (from + i) % n;
+    if (!picks[q]) return q;
+  }
+  return null;
+}
+
+function home() {
+  const n = slate.questions.length;
+  if (!n) {
+    app.innerHTML = `<div class="note">No games to pick today. Check back tomorrow.</div>`;
+    return;
+  }
+  const made = Object.keys(picks).length;
+  const open = nextOpen();
+  app.innerHTML = `
+    <section class="hero">
+      <h1>Make your<br>daily picks</h1>
+      <p>${n} questions. Real games happening today. ${made} of ${n} picked.</p>
+      <a class="btn btn--big" href="${open === null ? "#/summary" : `#/q/${open}`}">Daily Picks</a>
+    </section>`;
+}
+
+function card(a, q, i) {
+  const picked = picks[i]?.id === a.id;
+  const locked = started(a);
+  return `
+    <article class="card card--${esc(a.tier)}${picked ? " card--picked" : ""}" data-name="${esc(`${a.name} ${a.team} ${a.teamName}`.toLowerCase())}">
+      <div class="card-in">
+        <div class="card-top"><span>${esc(a.position)}</span><img src="${esc(a.teamLogo)}" alt="" loading="lazy"></div>
+        <img class="face" src="${esc(a.headshot)}" alt="" loading="lazy">
+        <div class="card-name">${esc(a.name)}</div>
+        <div class="card-team">${esc(a.teamName)} ${esc(a.opponent)}</div>
+        <div class="stats">${a.stats
+          .map((s, k) => `<div class="stat"><b>${esc(s)}</b><span>${esc(q.statLabels[k])}</span></div>`)
+          .join("")}</div>
+        <div class="card-time">${locked ? "Game started" : `Tonight ${time(a.start)}`}</div>
+        <button class="btn" data-id="${esc(a.id)}" ${locked ? "disabled" : ""}>${picked ? "Picked" : locked ? "Locked" : "Pick"}</button>
+      </div>
+    </article>`;
+}
+
+async function question(i) {
+  const meta = slate.questions[i];
+  if (!meta) return (location.hash = "#/");
+  app.innerHTML = `<div class="note">Loading players…</div>`;
+  const hash = location.hash;
+  const q = (questionCache[i] ??= (await getData(`data/q${i}.json`)).question);
+  if (location.hash !== hash) return; // the player moved on while this was loading
+
+  app.innerHTML = `
+    <div class="qhead">
+      <div class="dots">${slate.questions
+        .map((_, k) => `<a href="#/q/${k}" class="${k === i ? "now" : picks[k] ? "done" : ""}" aria-label="Question ${k + 1}"></a>`)
+        .join("")}</div>
+      <h1>${esc(meta.prompt)}</h1>
+      <p>Question ${i + 1} of ${slate.questions.length} · ${esc(meta.hint)}</p>
+    </div>
+    <div class="tools">
+      <input class="search" type="search" placeholder="Search player or team" aria-label="Search player or team">
+      <a class="btn btn--ghost" href="#/summary">My picks</a>
+    </div>
+    <div class="grid">${q.athletes.map((a) => card(a, q, i)).join("")}</div>`;
+  window.scrollTo(0, 0);
+
+  const cards = [...app.querySelectorAll(".card")];
+  app.querySelector(".search").addEventListener("input", (e) => {
+    const term = e.target.value.trim().toLowerCase();
+    cards.forEach((c) => (c.hidden = !c.dataset.name.includes(term)));
+    cards.forEach((c) => (c.style.display = c.hidden ? "none" : ""));
+  });
+
+  app.querySelector(".grid").addEventListener("click", (e) => {
+    const button = e.target.closest("button[data-id]");
+    if (!button) return;
+    const athlete = q.athletes.find((a) => a.id === button.dataset.id);
+    if (started(athlete)) return toast(`${athlete.name}'s game has already started.`);
+    if (picks[i] && picks[i].id !== athlete.id && started(picks[i])) {
+      return toast("Your pick for this question is already locked in.");
+    }
+    picks[i] = athlete;
+    localStorage.setItem(picksKey(), JSON.stringify(picks));
+    toast(`Picked ${athlete.name}`);
+    const next = nextOpen(i + 1);
+    location.hash = next === null ? "#/summary" : `#/q/${next}`;
+  });
+}
+
+function summary() {
+  app.innerHTML = `
+    <div class="qhead"><h1>Your picks</h1><p>You can change a pick until that player's game starts.</p></div>
+    <div class="picks">${slate.questions
+      .map((q, i) => {
+        const a = picks[i];
+        const locked = a && started(a);
+        return `
+          <div class="row">
+            ${a ? `<img src="${esc(a.headshot)}" alt="">` : ""}
+            <div><small>${esc(q.prompt)}</small><strong>${a ? `${esc(a.name)} · ${esc(a.team)} · ${time(a.start)}` : "No pick yet"}</strong></div>
+            ${locked ? "<span>Locked</span>" : `<a class="btn btn--ghost" href="#/q/${i}">${a ? "Change" : "Pick"}</a>`}
+          </div>`;
+      })
+      .join("")}</div>`;
+  window.scrollTo(0, 0);
+}
+
+async function route() {
+  try {
+    if (!slate) {
+      app.innerHTML = `<div class="note">Loading today's slate…</div>`;
+      await load();
+    }
+    const match = location.hash.match(/^#\/q\/(\d+)$/);
+    if (match) await question(Number(match[1]));
+    else if (location.hash === "#/summary") summary();
+    else home();
+  } catch (error) {
+    app.innerHTML = `<div class="note">${esc(error.message)}<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`;
+  }
+}
+
+window.addEventListener("hashchange", route);
+route();
