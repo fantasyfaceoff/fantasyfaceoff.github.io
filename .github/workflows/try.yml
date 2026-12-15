@@ -1,0 +1,24 @@
+name: Try a date
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Date to preview (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-20"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node try.mjs "$DATE"
+        env:
+          DATE: ${{ inputs.date }}
