@@ -138,3 +138,32 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; outline: none
 @keyframes fx-burst { 0% { transform: scale(.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 @keyframes fx-fall { from { transform: translateY(-20px); } to { transform: translateY(130px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .avatar * { animation: none !important; } }
+
+.ball-menu, .ball-form { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ball-form p { margin: 8px 0 0; }
+.ball-code { width: 160px; text-align: center; text-transform: uppercase; letter-spacing: .4em; }
+h1.code { color: var(--gold); letter-spacing: .2em; font-size: 72px; }
+.seats--row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 18px 0; }
+.seat { display: flex; flex-direction: column; align-items: center; width: 108px; text-align: center; }
+.seat .avatar { width: 100%; }
+.seat b { overflow-wrap: anywhere; line-height: 1.15; }
+.seat small { color: var(--gold); text-transform: uppercase; font-size: 11px; letter-spacing: .1em; }
+.arena { position: relative; width: min(560px, 100%); aspect-ratio: 1; margin: 0 auto; }
+.arena .seat { position: absolute; width: 17%; transform: translate(-50%, -50%); font-size: clamp(11px, 2.6vw, 15px); transition: scale .2s; }
+.seat--turn { scale: 1.18; }
+.seat--turn b { background: var(--gold); color: #111827; border-radius: 4px; padding: 1px 6px; }
+.seat--out { opacity: .35; filter: grayscale(1); }
+.hearts { white-space: nowrap; font-size: .85em; }
+.ring { position: absolute; inset: 29%; border: 3px dashed var(--line); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.seconds { font-family: "Big Shoulders Display", Impact, sans-serif; font-size: clamp(36px, 10vw, 68px); font-weight: 800; line-height: 1; }
+.whose { color: var(--muted); }
+.timer { width: min(560px, 100%); height: 10px; margin: 0 auto 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.timer i { display: block; height: 100%; background: #4ade80; }
+.timer i.low { background: #ef4444; }
+.ball-answer { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+.wrong { min-height: 1.3em; text-align: center; color: #f87171; margin: 8px 0; }
+.feed { list-style: none; padding: 0; margin: 0 auto; max-width: 560px; text-align: center; }
+.feed li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.feed li.ok { color: #4ade80; }
+.feed li.miss { color: #f87171; }
+.feed li.new { color: var(--gold); }

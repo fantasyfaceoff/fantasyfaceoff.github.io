@@ -1,6 +1,7 @@
 import { scorePick } from "./score.js";
 import { leaderboardPage, sendPick } from "./board.js";
 import { lockerPage } from "./locker.js";
+import { ballPage } from "./ball.js";
 
 const app = document.getElementById("app");
 const toastEl = document.getElementById("toast");
@@ -79,6 +80,7 @@ function home() {
         <a class="btn btn--ghost" href="#/summary">My results</a>
         <a class="btn btn--ghost" href="#/leaderboard">Leaderboard</a>
         <a class="btn btn--ghost" href="#/locker">Locker</a>
+        <a class="btn" href="#/ball">Ball Knowledge</a>
       </div>
     </section>`;
 }
@@ -228,6 +230,7 @@ async function route() {
     const match = location.hash.match(/^#\/q\/(\d+)$/);
     if (match) await question(Number(match[1]));
     else if (location.hash === "#/summary") summary();
+    else if (location.hash.startsWith("#/ball")) ballPage({ app, esc, toast, date: slate.gameDate, picks });
     else if (location.hash === "#/locker") await lockerPage({ app, esc, toast, date: slate.gameDate, picks });
     else if (location.hash === "#/leaderboard") leaderboardPage({ app, esc, toast, date: slate.gameDate, picks });
     else home();
