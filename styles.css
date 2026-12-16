@@ -148,9 +148,9 @@ h1.code { color: var(--gold); letter-spacing: .2em; font-size: 72px; }
 .seat .avatar { width: 100%; }
 .seat b { overflow-wrap: anywhere; line-height: 1.15; }
 .seat small { color: var(--gold); text-transform: uppercase; font-size: 11px; letter-spacing: .1em; }
-.arena { position: relative; width: min(560px, 100%); aspect-ratio: 1; margin: 0 auto; }
-.arena .seat { position: absolute; width: 17%; transform: translate(-50%, -50%); font-size: clamp(11px, 2.6vw, 15px); transition: scale .2s; }
-.seat--turn { scale: 1.18; }
+.arena { position: relative; width: min(560px, 100%); aspect-ratio: 1; margin: 22px auto 30px; }
+.arena .seat { position: absolute; width: 15%; transform: translate(-50%, -50%); font-size: clamp(11px, 2.6vw, 15px); transition: scale .2s; }
+.seat--turn { scale: 1.08; }
 .seat--turn b { background: var(--gold); color: #111827; border-radius: 4px; padding: 1px 6px; }
 .seat--out { opacity: .35; filter: grayscale(1); }
 .hearts { white-space: nowrap; font-size: .85em; }

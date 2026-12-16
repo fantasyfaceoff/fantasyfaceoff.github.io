@@ -104,7 +104,7 @@ export function ballPage({ app, esc, toast, date, picks }) {
         .map((p, i) => {
           // first player at the top, the rest clockwise
           const a = (i / n) * 2 * Math.PI - Math.PI / 2;
-          const at = circle ? `style="left:${50 + 39 * Math.cos(a)}%;top:${50 + 39 * Math.sin(a)}%"` : "";
+          const at = circle ? `style="left:${50 + 39 * Math.cos(a)}%;top:${50 + 35 * Math.sin(a)}%"` : "";
           const hearts = state.status === "lobby" ? "" : `<span class="hearts">${"❤️".repeat(p.hearts)}${"🖤".repeat(2 - p.hearts)}</span>`;
           return `<div class="seat${p.turn ? " seat--turn" : ""}${p.hearts ? "" : " seat--out"}" ${at}>
             ${character(p.avatar ?? {}, p.name)}
