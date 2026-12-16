@@ -174,7 +174,33 @@ async function nbaHistory(teams) {
   for (const r of numbered) add(r.name.value, [numberTag(r.num.value)], 0);
 }
 
-const NBA_LEGENDS = {
+// Jersey numbers from the info box of every player's Wikipedia article. This is
+// what covers older NFL and NBA players, whose numbers the sources above lack.
+async function wikipedia(template) {
+  let more = {};
+  let found = 0;
+  for (let page = 0; more && page < 1500; page++) {
+    const query = new URLSearchParams({
+      action: "query", format: "json", formatversion: "2", generator: "embeddedin", geititle: template,
+      geinamespace: "0", geilimit: "50", prop: "revisions", rvprop: "content", rvslots: "main", rvsection: "0", ...more,
+    });
+    const data = await get(`https://en.wikipedia.org/w/api.php?${query}`);
+    for (const p of data?.query?.pages ?? []) {
+      let text = p.revisions?.[0]?.slots?.main?.content;
+      if (!text) continue;
+      text = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<ref[^>]*\/>/g, "").replace(/<ref[\s\S]*?<\/ref>/g, "");
+      for (let before = ""; before !== text; ) (before = text), (text = text.replace(/\{\{(?:efn|sfn|refn|cite)[^{}]*\}\}/gi, ""));
+      const value = text.match(/^\s*\|\s*(?:career_number|number)\s*=([^\n|]*)/im)?.[1] ?? "";
+      const numbers = value.match(/\b\d{1,2}\b/g);
+      if (numbers) add(p.title.replace(/ \(.*\)$/, ""), numbers.map(numberTag)), found++;
+    }
+    more = data?.continue;
+    await sleep(150);
+  }
+  console.log(`${template}: numbers for ${found} players`);
+}
+
+const LEGENDS = {
   0: ["Gilbert Arenas", "Russell Westbrook", "Damian Lillard"],
   1: ["Oscar Robertson", "Tracy McGrady", "Derrick Rose"],
   3: ["Allen Iverson", "Dwyane Wade", "Chris Paul"],
@@ -215,7 +241,19 @@ async function db(path, method, body, prefer) {
 const teams = [...(await mlb()), ...(await nhl()), ...(await nfl())];
 const nbaTeams = await nba();
 await nbaHistory(nbaTeams).catch((error) => console.log(`Older NBA players skipped: ${error.message}`));
-for (const [n, names] of Object.entries(NBA_LEGENDS)) for (const name of names) add(name, [`num:${n}`], 20);
+for (const template of ["Template:Infobox NFL biography", "Template:Infobox basketball biography"])
+  await wikipedia(template).catch((error) => console.log(`${template} skipped: ${error.message}`));
+for (const [n, names] of Object.entries(LEGENDS)) for (const name of names) add(name, [`num:${n}`], 20);
+const BASEBALL = {
+  2: ["Derek Jeter"], 3: ["Babe Ruth"], 4: ["Lou Gehrig"], 5: ["Joe DiMaggio", "Johnny Bench", "George Brett"],
+  6: ["Stan Musial"], 7: ["Mickey Mantle"], 8: ["Yogi Berra", "Cal Ripken Jr."], 9: ["Ted Williams"],
+  14: ["Pete Rose", "Ernie Banks"], 19: ["Tony Gwynn"], 20: ["Frank Robinson", "Mike Schmidt"], 21: ["Roberto Clemente"],
+  24: ["Willie Mays", "Ken Griffey Jr."], 25: ["Barry Bonds"], 30: ["Nolan Ryan"], 31: ["Greg Maddux", "Mike Piazza"],
+  32: ["Sandy Koufax", "Steve Carlton"], 34: ["Nolan Ryan", "Fernando Valenzuela", "Kirby Puckett", "Rollie Fingers", "David Ortiz"],
+  42: ["Jackie Robinson", "Mariano Rivera"], 44: ["Hank Aaron", "Reggie Jackson"], 45: ["Bob Gibson", "Pedro Martinez"],
+  51: ["Randy Johnson", "Ichiro Suzuki"],
+};
+for (const [n, names] of Object.entries(BASEBALL)) for (const name of names) add(name, [`num:${n}`], 20);
 teams.push(...nbaTeams);
 
 const count = new Map();
