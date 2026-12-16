@@ -266,3 +266,22 @@ h1.code span { display: inline-block; animation: wave 2s ease-in-out infinite; }
 .levels .btn { min-width: 110px; }
 .levels .btn:disabled { background: var(--gold); color: #111827; cursor: default; }
 .levels .btn--ghost:disabled { background: transparent; color: var(--muted); }
+.cal { width: min(100%, 560px); margin: 0 auto; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-head h2 { margin: 0; }
+.cal-head .btn { min-width: 44px; }
+.cal-head .btn:disabled { opacity: 0.3; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.cal-grid small { text-align: center; color: var(--muted); }
+.day { min-height: clamp(56px, 12vw, 74px); display: flex; flex-direction: column; justify-content: space-between; padding: 5px 7px; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 0.8rem; }
+.day b { align-self: center; font-size: clamp(0.85rem, 3.6vw, 1.25rem); }
+.day--played { background: rgba(230, 180, 80, 0.14); border-color: var(--gold); color: inherit; }
+.day--played b { color: var(--gold); }
+.day--waiting { border-style: dashed; }
+.day--today { box-shadow: 0 0 0 2px var(--gold); }
+a.day:hover, a.day:focus-visible { transform: translateY(-2px); background: rgba(230, 180, 80, 0.26); }
+.standing { text-align: center; margin: 0 auto 18px; }
+.standing-score { display: block; font-size: 2.4rem; color: var(--gold); }
+.standing-rank { margin: 4px 0 0; font-size: 1.15rem; }
+.row--won { box-shadow: inset 4px 0 0 #34d399; }
+.row--lost { box-shadow: inset 4px 0 0 #f87171; }
