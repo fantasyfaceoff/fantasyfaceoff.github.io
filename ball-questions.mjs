@@ -116,6 +116,7 @@ export const PLACES = {
   "nhl:se": "Sweden", "nhl:fi": "Finland", "nhl:ru": "Russia", "nhl:us": "the USA", "nhl:ca": "Canada", "nhl:cz": "Czechia", "nhl:sk": "Slovakia", "nhl:ch": "Switzerland", "nhl:de": "Germany", "nhl:lv": "Latvia",
   "mlb:dr": "the Dominican Republic", "mlb:ve": "Venezuela", "mlb:jp": "Japan", "mlb:cu": "Cuba", "mlb:pr": "Puerto Rico", "mlb:ca": "Canada", "mlb:mx": "Mexico", "mlb:kr": "South Korea", "mlb:co": "Colombia", "mlb:pa": "Panama", "mlb:cw": "Curaçao",
   "mlb:CA": "California", "mlb:TX": "Texas", "mlb:FL": "Florida", "mlb:NY": "New York", "mlb:PA": "Pennsylvania", "mlb:OH": "Ohio", "mlb:IL": "Illinois", "mlb:GA": "Georgia", "mlb:NC": "North Carolina", "mlb:AL": "Alabama", "mlb:MI": "Michigan", "mlb:MA": "Massachusetts", "mlb:MO": "Missouri", "mlb:LA": "Louisiana", "mlb:TN": "Tennessee", "mlb:NJ": "New Jersey", "mlb:VA": "Virginia", "mlb:OK": "Oklahoma", "mlb:WA": "Washington",
+  "mlb:AK": "Alaska", "mlb:AZ": "Arizona", "mlb:AR": "Arkansas", "mlb:CO": "Colorado", "mlb:CT": "Connecticut", "mlb:DE": "Delaware", "mlb:DC": "Washington, D.C.", "mlb:HI": "Hawaii", "mlb:ID": "Idaho", "mlb:IN": "Indiana", "mlb:IA": "Iowa", "mlb:KS": "Kansas", "mlb:KY": "Kentucky", "mlb:ME": "Maine", "mlb:MD": "Maryland", "mlb:MN": "Minnesota", "mlb:MS": "Mississippi", "mlb:MT": "Montana", "mlb:NE": "Nebraska", "mlb:NV": "Nevada", "mlb:NH": "New Hampshire", "mlb:NM": "New Mexico", "mlb:ND": "North Dakota", "mlb:OR": "Oregon", "mlb:RI": "Rhode Island", "mlb:SC": "South Carolina", "mlb:SD": "South Dakota", "mlb:UT": "Utah", "mlb:VT": "Vermont", "mlb:WV": "West Virginia", "mlb:WI": "Wisconsin", "mlb:WY": "Wyoming",
 };
 
 const AN = (label) => (/^[AEFHILMNORSX]/.test(label) ? "an" : "a");
@@ -199,7 +200,7 @@ export function buildQuestions(athletes) {
   for (const [t, [, sport, p]] of each("pos:"))
     ask("position", t, `Name ${AN(SPORTS[sport])} ${SPORTS[sport]} ${POSITIONS[sport][p]}`, { level: "easy" });
   for (const [t, [, sport, p, n]] of each("pn:"))
-    ask("position-number", t, `Name ${an(POSITIONS[sport][p])} ${sport === "nfl" ? "" : `${SPORTS[sport]} `}${POSITIONS[sport][p]} who wore #${n}`, { easy: 60 });
+    ask("position-number", t, `Name ${sport === "nfl" ? an(POSITIONS[sport][p]) : `${AN(SPORTS[sport])} ${SPORTS[sport]}`} ${POSITIONS[sport][p]} who wore #${n}`, { easy: 60 });
   for (const [t, [, sport, decade]] of each("dec:"))
     ask("decade", t, `Name a player who played in the ${SPORTS[sport]} in the ${decade}s`, { min: 40, easy: Number(decade) >= 1980 ? 40 : Infinity });
   for (const [t, [, sport, letter]] of each("first:"))
@@ -209,7 +210,7 @@ export function buildQuestions(athletes) {
   for (const [t, [, two]] of biggest(each("init:"), 250))
     ask("initials", t, `Name an athlete with the initials ${two[0]}.${two[1]}.`, { min: 25, easy: 60 });
   for (const [t, [, sport, code]] of each("born:"))
-    ask("born", t, `Name ${AN(SPORTS[sport])} ${SPORTS[sport]} player born in ${PLACES[`${sport}:${code}`]}`, { min: 15, easy: 40 });
+    if (PLACES[`${sport}:${code}`]) ask("born", t, `Name ${AN(SPORTS[sport])} ${SPORTS[sport]} player born in ${PLACES[`${sport}:${code}`]}`, { min: 15, easy: 40 });
   for (const [t, [, college]] of each("college:")) ask("college", t, `Name an NFL player who went to college at ${college}`, { min: 40, easy: 40 });
   for (const [t, [, college, p]] of each("cp:")) ask("college-position", t, `Name ${an(POSITIONS.nfl[p])} ${POSITIONS.nfl[p]} who played college football at ${college}`, { min: 10 });
   for (const [t, [, , side]] of each("hand:")) {
