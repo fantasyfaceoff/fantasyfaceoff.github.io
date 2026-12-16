@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fantasyfaceoff.github.io/sitemap.xml
