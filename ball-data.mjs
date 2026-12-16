@@ -182,7 +182,7 @@ async function nbaHistory(teams) {
 async function wikipedia(template) {
   let more = {};
   let found = 0;
-  for (let page = 0; more && page < 1500 && Date.now() - STARTED < 40 * 60000; page++) {
+  for (let page = 0; more && page < 1500 && Date.now() - STARTED < 100 * 60000; page++) {
     const query = new URLSearchParams({
       action: "query", format: "json", formatversion: "2", generator: "embeddedin", geititle: template,
       geinamespace: "0", geilimit: "50", prop: "revisions", rvprop: "content", rvslots: "main", rvsection: "0", ...more,
