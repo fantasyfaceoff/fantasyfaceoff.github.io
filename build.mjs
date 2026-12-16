@@ -3,7 +3,7 @@
 import { cp, mkdir, writeFile } from "node:fs/promises";
 import { buildSlate, easternDate } from "./slate.ts";
 
-const LIVE = "https://graysonmackellar8-ops.github.io/fantasy-faceoff/data";
+const LIVE = "https://fantasyfaceoff.github.io/data";
 const gameDate = easternDate();
 
 const published = async (file) => {

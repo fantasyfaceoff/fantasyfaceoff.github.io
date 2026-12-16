@@ -3,7 +3,7 @@
 import { scorePick } from "./score.js";
 
 const DB = "https://jzdxiydawuzbjztufyly.supabase.co/rest/v1";
-const LIVE = "https://graysonmackellar8-ops.github.io/fantasy-faceoff/data";
+const LIVE = "https://fantasyfaceoff.github.io/data";
 const key = process.env.SUPABASE_SECRET_KEY;
 if (!key) throw new Error("The SUPABASE_SECRET_KEY secret is not set.");
 
