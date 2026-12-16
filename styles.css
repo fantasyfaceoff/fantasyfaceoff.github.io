@@ -262,4 +262,7 @@ h1.code span { display: inline-block; animation: wave 2s ease-in-out infinite; }
   .home-link { font-size: 18px; padding: 4px 11px; }
   .brand { font-size: 21px; white-space: nowrap; }
   .burger { margin-left: auto; }
-}
+}.levels { display: flex; justify-content: center; gap: 8px; }
+.levels .btn { min-width: 110px; }
+.levels .btn:disabled { background: var(--gold); color: #111827; cursor: default; }
+.levels .btn--ghost:disabled { background: transparent; color: var(--muted); }

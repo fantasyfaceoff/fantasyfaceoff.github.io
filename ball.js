@@ -254,6 +254,10 @@ export function ballPage({ app, esc, toast, date, picks }) {
           <div class="floaters">${["🏀", "🏈", "⚾", "🏒", "🏀", "⚾", "🏈", "🏒"].map((b, i) => `<i style="left:${4 + i * 12.5}%;animation-delay:${-i * 1.7}s;animation-duration:${9 + (i % 3) * 3}s">${b}</i>`).join("")}</div>
           <div class="qhead"><p>Lobby code</p><h1 class="code">${[...code].map((c, i) => `<span style="animation-delay:${i * 0.15}s">${c}</span>`).join("")}</h1><p class="count"></p></div>
           <div class="seats seats--row"></div>
+          <div class="levels" role="group" aria-label="Question difficulty">
+            <button class="btn" data-do="easy">Easy</button>
+            <button class="btn" data-do="hard">Hard</button>
+          </div>
           <div class="tools">
             <button class="btn" data-do="start">Start game</button>
             <button class="btn btn--ghost" data-do="addbot">Add bot</button>
@@ -305,6 +309,12 @@ export function ballPage({ app, esc, toast, date, picks }) {
         add.disabled = state.players.length >= 6 || bots >= 5;
         app.querySelector('[data-do="removebot"]').style.display = leader && bots ? "" : "none";
       }
+      app.querySelectorAll('[data-do="easy"], [data-do="hard"]').forEach((b) => {
+        const picked = (state.level ?? "easy") === b.dataset.do;
+        b.classList.toggle("btn--ghost", !picked);
+        b.setAttribute("aria-pressed", String(picked));
+        b.disabled = !leader;
+      });
       const count = app.querySelector(".count");
       if (count) count.textContent = `${state.players.length} of 6 players${state.players.length < 2 ? " · need at least 2" : ""}${state.players.some((p) => p.bot) ? " · games with bots don't count for the leaderboard" : ""}`;
       const feed = app.querySelector(".feed");
@@ -366,7 +376,8 @@ export function ballPage({ app, esc, toast, date, picks }) {
           return;
         }
         const fns = { start: "bk_start", again: "bk_again", addbot: "bk_add_bot", removebot: "bk_remove_bot" };
-        await call(fns[what], { p_code: code });
+        if (what === "easy" || what === "hard") await call("bk_set_level", { p_code: code, p_level: what });
+        else await call(fns[what], { p_code: code });
         await refresh();
       } catch (error) {
         toast(error.message);
