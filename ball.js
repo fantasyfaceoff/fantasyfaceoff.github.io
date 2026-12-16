@@ -31,7 +31,15 @@ export function ballPage({ app, esc, toast, date, picks }) {
           <input class="search ball-code" name="code" maxlength="4" placeholder="Code" aria-label="Lobby code" autocomplete="off">
           <button class="btn btn--ghost" value="join">Join</button>`}
         </form>
-      </div>`;
+      </div>
+      ${invite ? "" : `
+      <div class="qhead"><h2>Most wins</h2></div>
+      <div class="tools">
+        <button class="btn" data-month="${esc(date)}">${esc(new Date(`${date}T12:00`).toLocaleDateString([], { month: "long" }))}</button>
+        <button class="btn btn--ghost" data-month="">All time</button>
+      </div>
+      <div class="board"></div>`}`;
+    if (!invite) leaders();
     const form = app.querySelector("form");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -51,6 +59,40 @@ export function ballPage({ app, esc, toast, date, picks }) {
         buttons.forEach((b) => (b.disabled = false));
       }
     });
+  }
+
+  function leaders() {
+    const board = app.querySelector(".board");
+    const tabs = [...app.querySelectorAll("[data-month]")];
+    let wanted = date;
+
+    async function show() {
+      const asked = wanted;
+      board.innerHTML = `<div class="note">Loading…</div>`;
+      try {
+        const rows = await rpc("bk_leaders", { p_month: asked || null });
+        if (asked !== wanted) return;
+        board.innerHTML = rows.length
+          ? `<table><thead><tr><th>#</th><th>Player</th><th>Wins</th></tr></thead><tbody>${rows
+              .map(
+                (r, i) =>
+                  `<tr class="${r.name === playerName() ? "me" : ""}"><td>${i + 1}</td><td class="who">${character(r.avatar ?? {}, "")}<span>${esc(r.name)}</span></td><td>${r.wins}</td></tr>`,
+              )
+              .join("")}</tbody></table>`
+          : `<div class="note">No wins yet. Host a game and take the top spot.</div>`;
+      } catch (error) {
+        board.innerHTML = `<div class="note">${esc(error.message)}</div>`;
+      }
+    }
+
+    tabs.forEach((tab) =>
+      tab.addEventListener("click", () => {
+        wanted = tab.dataset.month;
+        tabs.forEach((t) => t.classList.toggle("btn--ghost", t !== tab));
+        show();
+      }),
+    );
+    show();
   }
 
   async function room(code) {
