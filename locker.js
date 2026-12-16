@@ -2,6 +2,8 @@
 import { ITEMS, NEEDS, RARITY, SLOTS, character, defaultId, unlocked } from "./avatar.js";
 import { join, playerName, rpc, secret } from "./board.js";
 
+const CODE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export const myLook = () => JSON.parse(localStorage.getItem("ffo-look") || "{}");
 const storeLook = (look) => localStorage.setItem("ffo-look", JSON.stringify(look));
 
@@ -38,6 +40,7 @@ export async function lockerPage({ app, esc, toast, date, picks }) {
           </div>
           ${name ? "" : `<form class="tools join"><input class="search" name="who" maxlength="20" required placeholder="Display name (public)" aria-label="Display name"><button class="btn">Join</button></form>`}
           ${stats ? `<p class="mystats">${stats.correct} correct · best day ${stats.best_day} · best streak ${stats.streak}</p>` : ""}
+          ${saveCode(name)}
         </div>
         <div>
           <div class="tools">${SLOTS.map(([id, label]) => `<button class="btn ${id === slot ? "" : "btn--ghost"}" data-slot="${id}">${label}</button>`).join("")}</div>
@@ -57,7 +60,35 @@ export async function lockerPage({ app, esc, toast, date, picks }) {
         </div>
       </div>`;
 
-    app.querySelector(".join")?.addEventListener("submit", async (e) => {
+    app.querySelector(".restore").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      // The code is the private key that proves a browser owns its name.
+      const code = e.target.elements.code.value.trim().toLowerCase();
+      if (!CODE.test(code)) return toast("That doesn't look like a save code.");
+      try {
+        const account = await rpc("restore_account", { p_secret: code });
+        if (!account) return toast("No account has that code.");
+        localStorage.setItem("ffo-secret", code);
+        localStorage.setItem("ffo-name", account.name);
+        storeLook(account.avatar);
+        toast(`Welcome back, ${account.name}`);
+        lockerPage({ app, esc, toast, date, picks });
+      } catch (error) {
+        toast(error.message);
+      }
+    });
+
+    app.querySelector("[data-copy]")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(secret());
+        toast("Save code copied");
+      } catch {
+        app.querySelector(".savecode input").select();
+        toast("Select the code and copy it");
+      }
+    });
+
+    app.querySelector(".join:not(.restore)")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
         await join(e.target.elements.who.value, date, picks);
@@ -67,6 +98,24 @@ export async function lockerPage({ app, esc, toast, date, picks }) {
         toast(error.message);
       }
     });
+  }
+
+  function saveCode(name) {
+    const mine = name
+      ? `<p>Paste this code on another phone or browser to get ${esc(name)} back. Anyone who has it can play as you, so keep it private.</p>
+         <input class="search" readonly value="${esc(secret())}" aria-label="Your save code">
+         <button type="button" class="btn" data-copy>Copy code</button>`
+      : "";
+    return `
+      <details class="savecode">
+        <summary>Save code</summary>
+        ${mine}
+        <form class="restore">
+          <p>${name ? `Have a code for another account? It replaces ${esc(name)} on this device, so copy the code above first.` : "Played before? Enter your save code to get your account back."}</p>
+          <input class="search" name="code" required autocomplete="off" spellcheck="false" placeholder="Save code" aria-label="Save code to restore">
+          <button class="btn btn--ghost">Get my account</button>
+        </form>
+      </details>`;
   }
 
   async function wear(change) {

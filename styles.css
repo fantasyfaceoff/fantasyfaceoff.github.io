@@ -293,3 +293,7 @@ a.day:hover, a.day:focus-visible { transform: translateY(-2px); background: #dcd
 .standing-rank { margin: 4px 0 0; font-size: 1.15rem; }
 .row--won { box-shadow: inset 4px 0 0 #34d399; }
 .row--lost { box-shadow: inset 4px 0 0 #f87171; }
+.savecode { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.savecode summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.savecode p { color: var(--muted); font-size: 14px; margin: 10px 0 8px; }
+.savecode input { width: 100%; margin-bottom: 8px; font-size: 13px; text-align: center; }
