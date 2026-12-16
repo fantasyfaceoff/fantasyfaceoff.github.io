@@ -265,6 +265,7 @@ export function ballPage({ app, esc, toast, date, picks }) {
       app.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => act(b.dataset.do)));
       seen.clear();
       logged = "";
+      window.scrollTo(0, 0);
       scene(app);
     }
 

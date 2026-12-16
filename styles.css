@@ -196,7 +196,7 @@ h1.code span { display: inline-block; animation: wave 2s ease-in-out infinite; }
 .said:empty { display: none; }
 .said--ok { color: #4ade80; border-color: #4ade80; }
 .said--no { color: #f87171; border-color: #f87171; }
-.arena { margin: 40px auto 66px; }
+.arena { margin: 40px auto 66px; width: min(100%, max(340px, min(560px, calc(100vh - 340px)))); }
 .arena .seat.seat--turn { z-index: 2; }
 .seat--turn .body { filter: drop-shadow(0 0 10px var(--gold)); animation-duration: .7s; }
 
