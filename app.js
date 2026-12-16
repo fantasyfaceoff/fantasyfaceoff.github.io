@@ -91,6 +91,7 @@ function home() {
   const open = nextOpen();
   app.innerHTML = `
     <section class="hero">
+      <img class="hero-logo" src="logo.png" alt="Fantasy Face-Off">
       <h1>Make your<br>daily picks</h1>
       <p>${n} questions. Real games happening today. ${made} of ${n} picked.</p>
       <a class="btn btn--big" href="${open === null ? `#/day/${slate.gameDate}` : `#/q/${open}`}">Daily Picks</a>
