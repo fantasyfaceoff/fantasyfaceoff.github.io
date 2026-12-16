@@ -17,6 +17,13 @@ export async function rpc(fn, body) {
   return data;
 }
 
+// Replays the "new screen" animation on whatever was just drawn.
+export function scene(el) {
+  el.classList.remove("scene");
+  void el.offsetWidth; // lets the same animation start again
+  el.classList.add("scene");
+}
+
 export const playerName = () => localStorage.getItem("ffo-name");
 
 // The secret is what proves this browser owns its name.

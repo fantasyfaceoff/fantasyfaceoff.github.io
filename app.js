@@ -1,5 +1,5 @@
 import { scorePick } from "./score.js";
-import { leaderboardPage, sendPick } from "./board.js";
+import { leaderboardPage, scene, sendPick } from "./board.js";
 import { lockerPage } from "./locker.js";
 import { ballPage } from "./ball.js";
 
@@ -107,7 +107,7 @@ function card(a, q, i) {
 async function question(i) {
   const meta = slate.questions[i];
   if (!meta) return (location.hash = "#/");
-  app.innerHTML = `<div class="note">Loading players…</div>`;
+  if (!questionCache[i]) app.innerHTML = `<div class="note">Loading players…</div>`;
   const hash = location.hash;
   const q = (questionCache[i] ??= (await getData(`data/q${i}.json`)).question);
   if (location.hash !== hash) return; // the player moved on while this was loading
@@ -234,6 +234,7 @@ async function route() {
     else if (location.hash === "#/locker") await lockerPage({ app, esc, toast, date: slate.gameDate, picks });
     else if (location.hash === "#/leaderboard") leaderboardPage({ app, esc, toast, date: slate.gameDate, picks });
     else home();
+    scene(app);
   } catch (error) {
     app.innerHTML = `<div class="note">${esc(error.message)}<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`;
   }

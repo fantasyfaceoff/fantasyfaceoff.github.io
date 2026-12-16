@@ -1,7 +1,7 @@
 // Ball Knowledge: a take-turns naming game for 2 to 6 players. The database runs
 // the turns and the clock (ball.sql); this page shows them and sends answers.
 import { character } from "./avatar.js";
-import { join, playerName, rpc, secret } from "./board.js";
+import { join, playerName, rpc, scene, secret } from "./board.js";
 
 const TURN = 15;
 let session = 0; // bumped on every visit so an old page stops checking for updates
@@ -101,6 +101,9 @@ export function ballPage({ app, esc, toast, date, picks }) {
     let drawn = "";
     let ends = 0;
     let turnNo = -1;
+    let logged = "";
+    let holdUntil = 0; // keeps the last hit on screen before the winner screen
+    const seen = new Map(); // name -> { el, saidN, hearts }
     app.innerHTML = `<div class="note">Joining lobby ${code}…</div>`;
     try {
       await call("bk_join", { p_code: code });
@@ -140,21 +143,87 @@ export function ballPage({ app, esc, toast, date, picks }) {
       await new Promise((r) => setTimeout(r, 1000));
     }
 
-    function seats(circle) {
+    // Seats are updated in place so their animations are not restarted every second.
+    function drawSeats() {
+      const box = app.querySelector(".seats");
+      const circle = view === "playing";
       const n = state.players.length;
-      return state.players
-        .map((p, i) => {
+      box.querySelectorAll(".open").forEach((e) => e.remove());
+      for (const [name, old] of seen) {
+        if (!state.players.some((p) => p.name === name)) {
+          old.el.remove();
+          seen.delete(name);
+        }
+      }
+      state.players.forEach((p, i) => {
+        let s = seen.get(p.name);
+        if (!s || s.el.parentNode !== box) {
+          const el = document.createElement("div");
+          el.className = "seat seat--new";
+          el.innerHTML = `<div class="body" style="animation-delay:${-i * 0.45}s"></div><b></b><small></small><span class="hearts"></span><div class="said"></div>`;
+          el.addEventListener("animationend", (e) => e.animationName === "seat-in" && el.classList.remove("seat--new"));
+          box.append(el);
+          s = { el, saidN: p.saidN, hearts: p.hearts, look: "" };
+          seen.set(p.name, s);
+        }
+        const el = s.el;
+        const look = JSON.stringify(p.avatar ?? {});
+        if (look !== s.look) {
+          s.look = look;
+          el.querySelector(".body").innerHTML = character(p.avatar ?? {}, p.name);
+        }
+        if (circle) {
           // first player at the top, the rest clockwise
           const a = (i / n) * 2 * Math.PI - Math.PI / 2;
-          const at = circle ? `style="left:${50 + 39 * Math.cos(a)}%;top:${50 + 35 * Math.sin(a)}%"` : "";
-          const hearts = state.status === "lobby" ? "" : `<span class="hearts">${"❤️".repeat(p.hearts)}${"🖤".repeat(2 - p.hearts)}</span>`;
-          return `<div class="seat${p.turn ? " seat--turn" : ""}${p.hearts ? "" : " seat--out"}" ${at}>
-            ${character(p.avatar ?? {}, p.name)}
-            <b>${esc(p.name)}${p.me ? " (you)" : ""}</b>
-            ${p.leader && state.status === "lobby" ? "<small>Leader</small>" : ""}${hearts}
-          </div>`;
-        })
-        .join("");
+          el.style.left = `${50 + 39 * Math.cos(a)}%`;
+          el.style.top = `${50 + 35 * Math.sin(a)}%`;
+        }
+        el.classList.toggle("seat--turn", p.turn);
+        el.classList.toggle("seat--out", !p.hearts);
+        el.classList.toggle("seat--winner", view === "over" && p.name === state.winner);
+        el.querySelector("b").textContent = `${p.name}${p.me ? " (you)" : ""}`;
+        el.querySelector("small").textContent = p.leader && view === "lobby" ? "Leader" : "";
+        el.querySelector(".hearts").textContent = view === "lobby" ? "" : "❤️".repeat(p.hearts) + "🖤".repeat(2 - p.hearts);
+        const said = el.querySelector(".said");
+        said.textContent = view === "lobby" || !p.said ? "" : p.said;
+        said.className = `said ${p.saidOk ? "said--ok" : "said--no"}`;
+
+        if (p.hearts < s.hearts) hit(el, "hurt", "💔");
+        else if (p.saidN !== s.saidN && p.said) hit(el, p.saidOk ? "right" : "wrongly", p.saidOk ? "✔" : "✖");
+        s.saidN = p.saidN;
+        s.hearts = p.hearts;
+      });
+      if (view === "lobby") {
+        for (let i = n; i < 6; i++) box.insertAdjacentHTML("beforeend", `<div class="seat open"><div class="hole">+</div><b>Open</b></div>`);
+      }
+    }
+
+    // The show when someone is right or wrong: stamp, shockwave, sparks and a flash.
+    function hit(el, kind, mark) {
+      el.classList.remove("hit--right", "hit--wrongly", "hit--hurt");
+      void el.offsetWidth;
+      el.classList.add(`hit--${kind}`);
+      const fx = document.createElement("div");
+      fx.className = `burst burst--${kind}`;
+      const sparks = Array.from({ length: 16 }, (_, i) => {
+        const a = (i / 16) * 2 * Math.PI;
+        const d = 55 + Math.random() * 45;
+        return `<i style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px"></i>`;
+      }).join("");
+      fx.innerHTML = `<span class="wave"></span><span class="stamp">${mark}</span>${sparks}`;
+      el.append(fx);
+      const flash = document.createElement("div");
+      flash.className = `flash flash--${kind}`;
+      app.append(flash);
+      setTimeout(() => {
+        fx.remove();
+        flash.remove();
+        el.classList.remove(`hit--${kind}`);
+      }, 1200);
+    }
+
+    function confetti() {
+      return `<div class="confetti">${Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${(-Math.random() * 4).toFixed(2)}s;animation-duration:${(2.6 + Math.random() * 2).toFixed(2)}s;background:hsl(${(i * 47) % 360} 90% 62%)"></i>`).join("")}</div>`;
     }
 
     function build() {
@@ -174,13 +243,15 @@ export function ballPage({ app, esc, toast, date, picks }) {
         app.querySelector("form").addEventListener("submit", send);
       } else if (state.status === "over") {
         app.innerHTML = `
-          <div class="qhead"><h1>${state.winner ? `${esc(state.winner)} wins!` : "Game over"}</h1></div>
+          ${state.winner ? confetti() : ""}
+          <div class="qhead"><h1 class="winner">${state.winner ? `${esc(state.winner)} wins!` : "Game over"}</h1></div>
           <div class="seats seats--row"></div>
           <ul class="feed"></ul>
           <div class="tools"><button class="btn" data-do="again">Play again</button><p class="mystats wait">Waiting for the leader…</p>${leave}</div>`;
       } else {
         app.innerHTML = `
-          <div class="qhead"><p>Lobby code</p><h1 class="code">${code}</h1><p class="count"></p></div>
+          <div class="floaters">${["🏀", "🏈", "⚾", "🏒", "🏀", "⚾", "🏈", "🏒"].map((b, i) => `<i style="left:${4 + i * 12.5}%;animation-delay:${-i * 1.7}s;animation-duration:${9 + (i % 3) * 3}s">${b}</i>`).join("")}</div>
+          <div class="qhead"><p>Lobby code</p><h1 class="code">${[...code].map((c, i) => `<span style="animation-delay:${i * 0.15}s">${c}</span>`).join("")}</h1><p class="count"></p></div>
           <div class="seats seats--row"></div>
           <div class="tools">
             <button class="btn" data-do="start">Start game</button>
@@ -192,12 +263,24 @@ export function ballPage({ app, esc, toast, date, picks }) {
           </div>`;
       }
       app.querySelectorAll("[data-do]").forEach((b) => b.addEventListener("click", () => act(b.dataset.do)));
+      seen.clear();
+      logged = "";
+      scene(app);
     }
 
     function render() {
       if (!state) return;
+      if (view === "playing" && state.status === "over") {
+        if (!holdUntil) {
+          holdUntil = Date.now() + 1500;
+          drawSeats();
+          app.querySelector('[name="answer"]').disabled = true;
+        }
+        if (Date.now() < holdUntil) return;
+      }
       if (state.status !== view) {
         view = state.status;
+        holdUntil = 0;
         drawn = "";
         turnNo = -1;
         build();
@@ -205,7 +288,7 @@ export function ballPage({ app, esc, toast, date, picks }) {
       const players = JSON.stringify(state.players);
       if (players !== drawn) {
         drawn = players;
-        app.querySelector(".seats").innerHTML = seats(view === "playing");
+        drawSeats();
       }
       const leader = state.leader;
       app.querySelectorAll('[data-do="start"], [data-do="again"]').forEach((b) => (b.style.display = leader ? "" : "none"));
@@ -223,7 +306,11 @@ export function ballPage({ app, esc, toast, date, picks }) {
       const count = app.querySelector(".count");
       if (count) count.textContent = `${state.players.length} of 6 players${state.players.length < 2 ? " · need at least 2" : ""}${state.players.some((p) => p.bot) ? " · games with bots don't count for the leaderboard" : ""}`;
       const feed = app.querySelector(".feed");
-      if (feed) feed.innerHTML = [...state.log].reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join("");
+      const log = JSON.stringify(state.log);
+      if (feed && log !== logged) {
+        logged = log;
+        feed.innerHTML = [...state.log].reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join("");
+      }
       if (view !== "playing") return;
 
       app.querySelector(".prompt").textContent = state.prompt;
@@ -254,6 +341,8 @@ export function ballPage({ app, esc, toast, date, picks }) {
         if (!result.ok) {
           app.querySelector(".wrong").textContent = result.reason;
           input.select();
+          input.animate([{ translate: "0" }, { translate: "-10px" }, { translate: "10px" }, { translate: "-6px" }, { translate: "0" }], 350);
+          await refresh();
           return;
         }
         input.value = "";
