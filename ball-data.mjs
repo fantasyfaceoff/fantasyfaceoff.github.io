@@ -4,6 +4,7 @@ const DB = "https://jzdxiydawuzbjztufyly.supabase.co/rest/v1";
 const key = process.env.SUPABASE_SECRET_KEY;
 if (!key) throw new Error("The SUPABASE_SECRET_KEY secret is not set.");
 
+const STARTED = Date.now();
 const athletes = new Map(); // name -> { tags, fame }
 const NOW = new Date().getUTCFullYear();
 
@@ -28,8 +29,10 @@ async function get(url, type = "json") {
     const res = await fetch(url, { headers: { "User-Agent": "ball-game-data/1.0" } }).catch(() => null);
     if (res?.ok) return type === "json" ? res.json() : res.text();
     if (res?.status === 404) return null;
-    if (attempt === 5) throw new Error(`${res?.status ?? "network error"} for ${url}`);
-    await sleep(attempt * 3000);
+    if (attempt === 8) throw new Error(`${res?.status ?? "network error"} for ${url}`);
+    // A busy site says how long to wait; give it at least that.
+    const asked = Number(res?.headers.get("retry-after")) * 1000 || 0;
+    await sleep(Math.min(120000, Math.max(asked, attempt * (res?.status === 429 ? 10000 : 3000))));
   }
 }
 
@@ -179,7 +182,7 @@ async function nbaHistory(teams) {
 async function wikipedia(template) {
   let more = {};
   let found = 0;
-  for (let page = 0; more && page < 1500; page++) {
+  for (let page = 0; more && page < 1500 && Date.now() - STARTED < 40 * 60000; page++) {
     const query = new URLSearchParams({
       action: "query", format: "json", formatversion: "2", generator: "embeddedin", geititle: template,
       geinamespace: "0", geilimit: "50", prop: "revisions", rvprop: "content", rvslots: "main", rvsection: "0", ...more,
@@ -195,7 +198,7 @@ async function wikipedia(template) {
       if (numbers) add(p.title.replace(/ \(.*\)$/, ""), numbers.map(numberTag)), found++;
     }
     more = data?.continue;
-    await sleep(150);
+    await sleep(1200);
   }
   console.log(`${template}: numbers for ${found} players`);
 }
@@ -244,6 +247,14 @@ await nbaHistory(nbaTeams).catch((error) => console.log(`Older NBA players skipp
 for (const template of ["Template:Infobox NFL biography", "Template:Infobox basketball biography"])
   await wikipedia(template).catch((error) => console.log(`${template} skipped: ${error.message}`));
 for (const [n, names] of Object.entries(LEGENDS)) for (const name of names) add(name, [`num:${n}`], 20);
+const FOOTBALL = {
+  7: ["John Elway"], 8: ["Steve Young", "Troy Aikman"], 12: ["Tom Brady", "Joe Namath", "Terry Bradshaw"], 13: ["Dan Marino"],
+  16: ["Joe Montana"], 19: ["Johnny Unitas"], 20: ["Barry Sanders", "Ed Reed"], 21: ["Deion Sanders", "LaDainian Tomlinson"],
+  22: ["Emmitt Smith"], 32: ["Jim Brown", "O. J. Simpson", "Franco Harris", "Marcus Allen"], 33: ["Tony Dorsett"],
+  34: ["Walter Payton", "Earl Campbell", "Bo Jackson", "Herschel Walker", "Thurman Thomas", "Ricky Williams"],
+  40: ["Gale Sayers"], 51: ["Dick Butkus"], 56: ["Lawrence Taylor"], 80: ["Jerry Rice"], 92: ["Reggie White"],
+};
+for (const [n, names] of Object.entries(FOOTBALL)) for (const name of names) add(name, [`num:${n}`], 20);
 const BASEBALL = {
   2: ["Derek Jeter"], 3: ["Babe Ruth"], 4: ["Lou Gehrig"], 5: ["Joe DiMaggio", "Johnny Bench", "George Brett"],
   6: ["Stan Musial"], 7: ["Mickey Mantle"], 8: ["Yogi Berra", "Cal Ripken Jr."], 9: ["Ted Williams"],
