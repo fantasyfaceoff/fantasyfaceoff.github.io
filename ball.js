@@ -184,6 +184,8 @@ export function ballPage({ app, esc, toast, date, picks }) {
           <div class="seats seats--row"></div>
           <div class="tools">
             <button class="btn" data-do="start">Start game</button>
+            <button class="btn btn--ghost" data-do="addbot">Add bot</button>
+            <button class="btn btn--ghost" data-do="removebot">Remove bot</button>
             <p class="mystats wait">Waiting for the leader to start…</p>
             <button class="btn btn--ghost" data-do="copy">Copy invite link</button>
             ${leave}
@@ -211,8 +213,15 @@ export function ballPage({ app, esc, toast, date, picks }) {
       if (wait) wait.style.display = leader ? "none" : "";
       const start = app.querySelector('[data-do="start"]');
       if (start) start.disabled = state.players.length < 2;
+      const add = app.querySelector('[data-do="addbot"]');
+      if (add) {
+        const bots = state.players.filter((p) => p.bot).length;
+        add.style.display = leader ? "" : "none";
+        add.disabled = state.players.length >= 6 || bots >= 5;
+        app.querySelector('[data-do="removebot"]').style.display = leader && bots ? "" : "none";
+      }
       const count = app.querySelector(".count");
-      if (count) count.textContent = `${state.players.length} of 6 players${state.players.length < 2 ? " · need at least 2" : ""}`;
+      if (count) count.textContent = `${state.players.length} of 6 players${state.players.length < 2 ? " · need at least 2" : ""}${state.players.some((p) => p.bot) ? " · games with bots don't count for the leaderboard" : ""}`;
       const feed = app.querySelector(".feed");
       if (feed) feed.innerHTML = [...state.log].reverse().map((l) => `<li class="${l.kind}">${esc(l.text)}</li>`).join("");
       if (view !== "playing") return;
@@ -265,7 +274,8 @@ export function ballPage({ app, esc, toast, date, picks }) {
           location.hash = "#/ball";
           return;
         }
-        await call(what === "start" ? "bk_start" : "bk_again", { p_code: code });
+        const fns = { start: "bk_start", again: "bk_again", addbot: "bk_add_bot", removebot: "bk_remove_bot" };
+        await call(fns[what], { p_code: code });
         await refresh();
       } catch (error) {
         toast(error.message);
