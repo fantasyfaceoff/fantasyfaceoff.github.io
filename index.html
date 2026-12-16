@@ -22,11 +22,24 @@
   <div class="grain" aria-hidden="true"></div>
 
   <header class="topbar">
+    <a class="home-link" href="#/" aria-label="Return to main menu">&larr;<span> Main menu</span></a>
     <a class="brand" href="#/" aria-label="Fantasy Face-Off home">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 2h20l4 4v18l-14 6-14-6V6z" fill="currentColor"/><path d="M11 9h11v3h-7v3h6v3h-6v6h-4z" fill="#111827"/></svg>
       <span class="brand-text">Fantasy <b>Face-Off</b></span>
     </a>
     <div class="topbar-date" id="topbar-date"></div>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navmenu"><i></i><i></i><i></i></button>
+    <nav class="navmenu" id="navmenu" hidden>
+      <small>Play</small>
+      <a href="#/daily">Daily Picks</a>
+      <a href="#/ball">Ball Knowledge</a>
+      <small>Leaderboards</small>
+      <a href="#/leaderboard">Daily Picks leaderboard</a>
+      <a href="#/ball-wins">Ball Knowledge wins</a>
+      <small>You</small>
+      <a href="#/summary">My results</a>
+      <a href="#/locker">Locker</a>
+    </nav>
   </header>
 
   <main id="app" tabindex="-1"></main>

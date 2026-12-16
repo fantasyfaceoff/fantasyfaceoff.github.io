@@ -42,6 +42,24 @@ function toast(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
 }
 
+// The drop-down behind the three lines in the top bar.
+const burger = document.getElementById("burger");
+const navmenu = document.getElementById("navmenu");
+
+function showMenu(open) {
+  navmenu.hidden = !open;
+  burger.setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  for (const link of navmenu.querySelectorAll("a")) link.classList.toggle("here", link.getAttribute("href") === location.hash);
+}
+
+burger.addEventListener("click", () => showMenu(navmenu.hidden));
+document.addEventListener("click", (e) => {
+  if (!burger.contains(e.target) && (!navmenu.contains(e.target) || e.target.closest("a"))) showMenu(false);
+});
+document.addEventListener("keydown", (e) => e.key === "Escape" && showMenu(false));
+window.addEventListener("hashchange", () => showMenu(false));
+
 async function load() {
   slate = await getData("data/slate.json");
   picks = JSON.parse(localStorage.getItem(picksKey()) || "{}");
@@ -226,6 +244,10 @@ async function route() {
     if (!slate) {
       app.innerHTML = `<div class="note">Loading today's slate…</div>`;
       await load();
+    }
+    if (location.hash === "#/daily") {
+      const open = slate.questions.length ? nextOpen() : null;
+      return location.replace(!slate.questions.length ? "#/" : open === null ? "#/summary" : `#/q/${open}`);
     }
     const match = location.hash.match(/^#\/q\/(\d+)$/);
     if (match) await question(Number(match[1]));

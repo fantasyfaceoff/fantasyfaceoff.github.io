@@ -238,3 +238,28 @@ h1.code span { display: inline-block; animation: wave 2s ease-in-out infinite; }
   .scene > *, .seat, .seat .body, h1.code span, [data-do="start"], .floaters i, .burst *, .winner, .prompt, .said { animation: none !important; }
   .floaters, .confetti, .flash, .burst { display: none; }
 }@media (max-width: 520px) { .arena { aspect-ratio: 4 / 5; } .ring { inset: 33% 29%; } }
+
+/* Top bar: back to the main menu, and the drop-down */
+.topbar { position: relative; z-index: 10; justify-content: flex-start; gap: 14px; }
+.topbar-date { margin-left: auto; }
+.home-link { flex: 0 0 auto; color: var(--muted); text-decoration: none; font-weight: 700; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.home-link:hover { color: var(--text); border-color: var(--gold); }
+.burger { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 42px; height: 38px; padding: 0 9px; background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.burger i { display: block; height: 3px; border-radius: 2px; background: var(--text); transition: transform .2s, opacity .2s; }
+.burger[aria-expanded="true"] i:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+.burger[aria-expanded="true"] i:nth-child(2) { opacity: 0; }
+.burger[aria-expanded="true"] i:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+.navmenu { position: absolute; right: 16px; top: calc(100% + 6px); min-width: 250px; max-height: calc(100vh - 90px); overflow: auto; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 14px 40px #000a; animation: menu-drop .18s ease-out; }
+.navmenu[hidden] { display: none; }
+.navmenu small { display: block; padding: 8px 10px 2px; color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-size: 11px; }
+.navmenu a { display: block; padding: 9px 10px; border-radius: 6px; color: var(--text); text-decoration: none; font-weight: 600; }
+.navmenu a:hover, .navmenu a.here { background: var(--line); }
+@keyframes menu-drop { from { opacity: 0; transform: translateY(-8px); } }
+#wins { scroll-margin-top: 12px; }
+@media (max-width: 620px) {
+  .topbar { gap: 8px; padding: 12px; }
+  .home-link span, .topbar-date { display: none; }
+  .home-link { font-size: 18px; padding: 4px 11px; }
+  .brand { font-size: 21px; white-space: nowrap; }
+  .burger { margin-left: auto; }
+}

@@ -33,13 +33,14 @@ export function ballPage({ app, esc, toast, date, picks }) {
         </form>
       </div>
       ${invite ? "" : `
-      <div class="qhead"><h2>Most wins</h2></div>
+      <div class="qhead" id="wins"><h2>Most wins</h2></div>
       <div class="tools">
         <button class="btn" data-month="${esc(date)}">${esc(new Date(`${date}T12:00`).toLocaleDateString([], { month: "long" }))}</button>
         <button class="btn btn--ghost" data-month="">All time</button>
       </div>
       <div class="board"></div>`}`;
     if (!invite) leaders();
+    if (location.hash === "#/ball-wins") app.querySelector("#wins")?.scrollIntoView({ behavior: "smooth" });
     const form = app.querySelector("form");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
