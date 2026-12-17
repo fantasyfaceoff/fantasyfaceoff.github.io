@@ -3,7 +3,7 @@
 import { character } from "./avatar.js";
 import { join, playerName, rpc, scene, secret } from "./board.js";
 
-const TURN = 15;
+const TURN = 20;
 let session = 0; // bumped on every visit so an old page stops checking for updates
 
 const call = (fn, extra) => rpc(fn, { p_secret: secret(), ...extra });
@@ -335,7 +335,7 @@ export function ballPage({ app, esc, toast, date, picks }) {
         input.value = "";
         app.querySelector(".wrong").textContent = "";
         input.disabled = !me;
-        input.placeholder = me ? "First and last name" : `${turn?.name ?? "Someone"} is thinking…`;
+        input.placeholder = me ? "Name or last name" : `${turn?.name ?? "Someone"} is thinking…`;
         app.querySelector(".ball-answer button").disabled = !me;
         app.querySelector(".whose").textContent = me ? "Your turn!" : `${turn?.name ?? ""}'s turn`;
         if (me) input.focus();
